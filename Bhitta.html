@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Bhitta: buy original art in Nepal</title>
-    <meta name="claude:search" content="Demo art store: buy original art, view artist profiles, use a separate rent cart and try simulated payments.">
+    <meta name="claude:search" content="Demo art store: buy original art, view artist profiles, try simulated payments.">
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Mukta:wght@400;600&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <script>
@@ -155,11 +155,9 @@ input,select,textarea{color:var(--ink);background:var(--card);border:1px solid #
                 b: 'Sample biography. The real artist will be confirmed before any work is shown for sale.'
             }
         };
-        const K = Object.keys(A),
-            RENT = 2000;
+        const K = Object.keys(A);
         let S = {
             cart: [],
-            rent: [],
             wish: [],
             orders: []
         };
@@ -173,7 +171,6 @@ input,select,textarea{color:var(--ink);background:var(--card);border:1px solid #
             off = 0,
             sel = 0,
             who = null,
-            months = 6,
             P = null;
         const save = () => {
             try {
@@ -186,8 +183,8 @@ input,select,textarea{color:var(--ink);background:var(--card);border:1px solid #
             clearTimeout(toast.t);
             toast.t = setTimeout(() => $('toast').style.opacity = 0, 2000)
         };
-        const nav = () => $('nav').innerHTML = ['Shop', 'Artists', 'Wishlist', 'Cart', 'Rent cart', 'Orders', 'Wall preview', 'Commission'].map(x => {
-            const n = x == 'Cart' ? S.cart.length : x == 'Rent cart' ? S.rent.length : 0;
+        const nav = () => $('nav').innerHTML = ['Shop', 'Artists', 'Wishlist', 'Cart', 'Orders', 'Wall preview', 'Commission'].map(x => {
+            const n = x == 'Cart' ? S.cart.length : 0;
             return `<button class="px-3 py-1 rounded-full ${x==tab?'bg-mauve text-[#160058]':''}" onclick="who=null;go('${x}')">${x}${n?' ('+n+')':''}</button>`
         }).join('');
 
@@ -207,13 +204,6 @@ input,select,textarea{color:var(--ink);background:var(--card);border:1px solid #
             toast('Added to cart')
         }
 
-        function rent(i) {
-            if (!S.rent.includes(i)) S.rent.push(i);
-            save();
-            who = null;
-            go('Rent cart')
-        }
-
         function wish(i) {
             S.wish.includes(i) ? S.wish = S.wish.filter(x => x != i) : S.wish.push(i);
             save();
@@ -228,7 +218,7 @@ input,select,textarea{color:var(--ink);background:var(--card);border:1px solid #
         const link = i => `<button class="underline" onclick="profile(${K.indexOf(W[i].a)})">${A[W[i].a].n}</button>`;
         const card = i => {
             const w = W[i];
-            return `<article class="bg-card rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition"><button class="block w-full" onclick="detail(${i})"><img src="${w.img}" alt="${w.t}" class="h-72 w-full object-contain bg-petal p-3"></button><div class="p-4"><h2 class="font-head text-xl">${w.t}</h2>${link(i)}<p class="text-2xl font-semibold my-2">${rs(w.p)}</p><div class="flex gap-2"><button class="${main} flex-1" onclick="add(${i})">Add to cart</button><button class="btn" aria-label="Save" onclick="wish(${i})">${S.wish.includes(i)?'♥':'♡'}</button></div><button class="underline text-sm mt-2" onclick="rent(${i})">or rent for ${rs(RENT)} a month</button></div></article>`
+            return `<article class="bg-card rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition"><button class="block w-full" onclick="detail(${i})"><img src="${w.img}" alt="${w.t}" class="h-72 w-full object-contain bg-petal p-3"></button><div class="p-4"><h2 class="font-head text-xl">${w.t}</h2>${link(i)}<p class="text-2xl font-semibold my-2">${rs(w.p)}</p><div class="flex gap-2"><button class="${main} flex-1" onclick="add(${i})">Add to cart</button><button class="btn" aria-label="Save" onclick="wish(${i})">${S.wish.includes(i)?'♥':'♡'}</button></div></div></article>`
         };
         const grid = a => `<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 mt-4">${a.map(card).join('')}</div>`;
 
@@ -264,26 +254,14 @@ input,select,textarea{color:var(--ink);background:var(--card);border:1px solid #
                 const t = sums();
                 return H('Cart') + S.cart.map(i => row(i, rs(W[i].p), 'cart')).join('') + `<div class="flex gap-2 my-3"><input id="code" placeholder="Promo code (try BHITTA10)"><button class="btn" onclick="off=$('code').value.trim().toUpperCase()=='BHITTA10'?.1:0;go('Cart')">Apply</button></div><p>Subtotal ${rs(t.sub)}<br>Discount ${rs(t.dis)}<br>Delivery ${rs(t.del)}<br><b>Total ${rs(t.total)}</b></p><form class="grid gap-2 max-w-md mt-3" onsubmit="event.preventDefault();checkout('Buy')">${details('Continue to payment')}</form>`
             },
-            'Rent cart': () => {
-                if (!S.rent.length) return H('Rent cart') + `<p>No works to rent yet. Choose “or rent” under a work.</p><button class="btn mt-3" onclick="go('Shop')">Browse art</button>`;
-                const m = S.rent.length * RENT;
-                return H('Rent cart') + S.rent.map(i => row(i, rs(RENT) + ' a month', 'rent')).join('') + `<label class="block my-3">Rental period<select onchange="months=+this.value;go(tab)">${[6,12].map(x=>`<option value="${x}" ${x==months?'selected':''}>${x} months</option>`).join('')}</select></label><p>Monthly rent ${rs(m)}<br>Refundable deposit ${rs(m)}<br><b>Due today ${rs(m*2)}</b><br>Total rent over ${months} months ${rs(m*months)}</p><form class="grid gap-2 max-w-md mt-3" onsubmit="event.preventDefault();checkout('Rent')">${details('Continue to payment')}</form>`
-            },
-            Payment: () => H('Payment') + `<p class="bg-petal text-ink rounded-xl p-3">Demo payment. No money moves. Do not enter real account or card details.</p><p class="text-xl my-3">${P.type=='Buy'?'Purchase':'Rental'}: <b>${rs(P.total)}</b></p><div class="grid gap-3 max-w-md">${P.plan?`<label>Plan<select id="plan" onchange="P.split=this.value=='3';go('Payment')"><option value="1">Pay in full</option><option value="3" ${P.split?'selected':''}>3 instalments (40/30/30)</option></select></label>`:''}<label>Method<select onchange="P.method=this.value;go('Payment')">${['eSewa','Khalti','Card'].concat(P.type=='Buy'?['Cash on delivery']:[]).map(x=>`<option ${x==P.method?'selected':''}>${x}</option>`).join('')}</select></label>${P.method=='Card'?'<input readonly aria-label="Demo card number" value="4242 4242 4242 4242"><input readonly aria-label="Demo expiry and CVV" value="12/30 · 123">':P.method=='Cash on delivery'?'<p>You pay when the art arrives.</p>':'<input readonly aria-label="Demo wallet ID" value="98XXXXXXXX (demo)"><input readonly aria-label="Demo code" value="123456 (demo OTP)">'}<button id="pay" class="${main}" onclick="pay()">${P.method=='Cash on delivery'?'Confirm order':'Pay '+rs(now())+' (demo)'}</button><button class="btn" onclick="go(P.type=='Buy'?'Cart':'Rent cart')">Back</button></div>`,
-            Orders: () => H('Orders') + (S.orders.map(o => `<div class="bg-card rounded-xl p-4 my-2"><b>${o.id}</b> · ${o.type}<br>${o.items}<br>${o.paid} · ${o.method}</div>`).join('') || '<p>No orders yet.</p>'),
+            Payment: () => H('Payment') + `<p class="bg-petal text-ink rounded-xl p-3">Demo payment. No money moves. Do not enter real account or card details.</p><p class="text-xl my-3">Purchase: <b>${rs(P.total)}</b></p><div class="grid gap-3 max-w-md">${P.plan?`<label>Plan<select id="plan" onchange="P.split=this.value=='3';go('Payment')"><option value="1">Pay in full</option><option value="3" ${P.split?'selected':''}>3 instalments (40/30/30)</option></select></label>`:''}<label>Method<select onchange="P.method=this.value;go('Payment')">${['eSewa','Khalti','Card'].concat('Cash on delivery').map(x=>`<option ${x==P.method?'selected':''}>${x}</option>`).join('')}</select></label>${P.method=='Card'?'<input readonly aria-label="Demo card number" value="4242 4242 4242 4242"><input readonly aria-label="Demo expiry and CVV" value="12/30 · 123">':P.method=='Cash on delivery'?'<p>You pay when the art arrives.</p>':'<input readonly aria-label="Demo wallet ID" value="98XXXXXXXX (demo)"><input readonly aria-label="Demo code" value="123456 (demo OTP)">'}<button id="pay" class="${main}" onclick="pay()">${P.method=='Cash on delivery'?'Confirm order':'Pay '+rs(now())+' (demo)'}</button><button class="btn" onclick="go('Cart')">Back</button></div>`,
+            Orders: () => H('Orders') + (S.orders.filter(o => o.type == 'Purchase').map(o => `<div class="bg-card rounded-xl p-4 my-2"><b>${o.id}</b> · ${o.type}<br>${o.items}<br>${o.paid} · ${o.method}</div>`).join('') || '<p>No orders yet.</p>'),
             'Wall preview': () => H('See it on your wall') + `<select onchange="sel=+this.value;go(tab)">${W.map((w,i)=>`<option value="${i}" ${i==sel?'selected':''}>${w.t}</option>`).join('')}</select><label class="block my-2">Your wall photo<input type="file" accept="image/*" onchange="const f=this.files[0];if(f)$('wall').style.backgroundImage='url('+URL.createObjectURL(f)+')'"></label><label>Size<input type="range" min="80" max="300" value="160" oninput="$('art').style.width=this.value+'px'"></label><div id="wall" class="h-[420px] bg-petal bg-cover bg-center rounded-2xl grid place-items-center overflow-hidden"><img id="art" src="${W[sel].img}" alt="${W[sel].t}" style="width:160px" class="border-8 border-[#160058] shadow-2xl"></div>`,
             Commission: () => H('Have a work made for you') + `<form class="grid gap-2 max-w-md" onsubmit="event.preventDefault();this.reset();toast('Demo: request noted, nothing sent')"><textarea required placeholder="Describe the work"></textarea><input required type="number" min="1000" placeholder="Budget in rupees"><button class="btn">Send request</button></form>`
         };
 
-        function checkout(type) {
-            const buy = type == 'Buy';
-            P = {
-                type,
-                total: buy ? sums().total : S.rent.length * RENT * 2,
-                plan: buy && S.cart.some(i => W[i].p > 20000),
-                split: false,
-                method: 'eSewa'
-            };
+        function checkout() {
+            P = { type: 'Buy', total: sums().total, plan: S.cart.some(i => W[i].p > 20000), split: false, method: 'eSewa' };
             go('Payment')
         }
 
@@ -298,20 +276,18 @@ input,select,textarea{color:var(--ink);background:var(--card);border:1px solid #
             b.textContent = 'Processing…';
             setTimeout(() => {
                 if (P !== p || tab != 'Payment') return;
-                const ids = p.type == 'Buy' ? S.cart : S.rent,
+                const ids = S.cart,
                     cod = p.method == 'Cash on delivery';
                 const o = {
                     id: 'BH-' + Date.now().toString().slice(-6),
-                    type: p.type == 'Buy' ? 'Purchase' : 'Rental, ' + months + ' months',
+                    type: 'Purchase',
                     items: ids.map(i => W[i].t).join(', '),
                     method: p.method,
                     paid: cod ? rs(p.total) + ' due on delivery' : rs(now()) + ' paid (demo)' + (p.split ? ', ' + rs(p.total - now()) + ' remaining' : '')
                 };
                 S.orders.unshift(o);
-                if (p.type == 'Buy') {
-                    S.cart = [];
-                    off = 0
-                } else S.rent = [];
+                S.cart = [];
+                off = 0;
                 save();
                 go('Orders');
                 $('box').innerHTML = `<h2 class="font-head text-2xl">✓ ${cod?'Order confirmed':'Payment successful'}</h2><p>Demo receipt ${o.id}<br>${o.items}<br>${o.paid}<br>Nothing was charged.</p>`;
@@ -321,7 +297,7 @@ input,select,textarea{color:var(--ink);background:var(--card);border:1px solid #
 
         function detail(i) {
             const w = W[i];
-            $('box').innerHTML = `<img src="${w.img}" alt="${w.t}" class="max-h-[50vh] mx-auto"><h2 class="font-head text-2xl mt-3">${w.t}</h2>${link(i)}<p class="my-2">${w.d}</p><button class="${main}" onclick="add(${i});dlg.close()">Add to cart · ${rs(w.p)}</button> <button class="btn" onclick="dlg.close();rent(${i})">Rent instead</button>`;
+            $('box').innerHTML = `<img src="${w.img}" alt="${w.t}" class="max-h-[50vh] mx-auto"><h2 class="font-head text-2xl mt-3">${w.t}</h2>${link(i)}<p class="my-2">${w.d}</p><button class="${main}" onclick="add(${i});dlg.close()">Add to cart · ${rs(w.p)}</button>`;
             $('dlg').showModal()
         }
 
